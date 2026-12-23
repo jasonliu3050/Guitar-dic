@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>吉他指板字典</title>
+<meta name="claude:search" content="吉他查询工具，可查和弦按法、琶音爬音、音阶和调式，看调内和弦和练习建议。支持搜索、指板图、试听和节拍器。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: sticky tabs, root picker, one view at a time; phone first */
+:root{--bg:#eef1ef;--card:#fbfcfb;--fg:#16211e;--mute:#5d6b66;--line:#d3dbd7;--acc:#c2491d;--acc-fg:#fff;--tone:#1f6f63;--wood:#2e211c;--fret:#8d8781;--str:#cfc8bc;--woodfg:#d9cfc2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101614;--card:#19211f;--fg:#e7eeea;--mute:#98a8a1;--line:#2c3835;--acc:#ef7a45;--acc-fg:#1b0d06;--tone:#4fbfa9;--wood:#2a1e19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101614;--card:#19211f;--fg:#e7eeea;--mute:#98a8a1;--line:#2c3835;--acc:#ef7a45;--acc-fg:#1b0d06;--tone:#4fbfa9;--wood:#2a1e19;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 "Noto Sans SC",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding-block:12px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 22px "Space Grotesk","Noto Sans SC",sans-serif;margin:4px 0 8px}
+h2{font:700 30px "Space Grotesk","Noto Sans SC",sans-serif;margin:14px 0 2px;line-height:1.2}
+h3{font-size:14px;margin:18px 0 6px;color:var(--mute)}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#q{width:100%;box-sizing:border-box;padding:10px 12px}
+header{display:flex;gap:8px;align-items:center;padding-block:4px}
+header h1{flex:1;min-width:0;margin:0}
+#title{border:0;background:none;font:inherit;padding:0}
+.menu,.list{display:grid;gap:8px}
+.menu button,.list button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 14px;border-radius:12px}
+.list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+details{border-top:1px solid var(--line);margin-top:12px}
+summary{cursor:pointer;padding:10px 0;font-weight:700}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;display:flex;gap:6px;padding-block:8px}
+nav button{flex:1;padding:6px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.roots button{min-width:42px;font-family:"Space Grotesk",sans-serif}
+.cat{display:flex;gap:8px;margin:6px 0;align-items:flex-start}
+.cat b{flex:none;width:4.5em;font-size:13px;color:var(--mute);padding-top:6px}
+.cat .row{flex:1;min-width:0}
+.cat button{font-size:13px;padding:4px 9px}
+.formula{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.n{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 10px;text-align:center;font-family:"Space Grotesk",sans-serif}
+.n small{display:block;color:var(--mute);font-size:11px}
+.n.r{border-color:var(--acc);color:var(--acc)}
+.scroll{overflow-x:auto;background:var(--wood);border-radius:12px;padding:6px 0}
+.scroll svg{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.v{padding:6px 2px;text-align:center;font-size:12px}
+.v svg{width:100%;max-width:130px}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.35 ui-monospace,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.mute{color:var(--mute);font-size:13px}
+.link{font-size:13px;padding:4px 9px}
+ol{padding-left:20px;margin:6px 0}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+</head>
+<body>
+<main>
+<header><button id="back" data-act="back" hidden></button><h1><button id="title" data-act="home"></button></h1><button id="gear" data-act="settings"></button></header>
+<div id="view"></div>
+</main>
+<script>
+const LET="CDEFGAB",PC=[0,2,4,5,7,9,11];
+const ROOTS=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const TUNES={"标准 EADGBE":[40,45,50,55,59,64],"Drop D":[38,45,50,55,59,64],"降半音":[39,44,49,54,58,63],"DADGAD":[38,45,50,55,57,62]};
+const SEMI={"1":0,"b2":1,"2":2,"#2":3,"b3":3,"3":4,"b4":4,"4":5,"#4":6,"b5":6,"5":7,"#5":8,"b6":8,"6":9,"bb7":9,"b7":10,"7":11,"b9":1,"9":2,"#9":3,"11":5,"#11":6,"b13":8,"13":9,"#6":10};
+// id, 后缀, 中文名, 公式, 分类
+const CHORDS=[
+["maj","","大三和弦","1 3 5","三和弦"],["m","m","小三和弦","1 b3 5","三和弦"],["dim","dim","减三和弦","1 b3 b5","三和弦"],["aug","aug","增三和弦","1 3 #5","三和弦"],["5","5","强力和弦","1 5","三和弦"],["sus2","sus2","挂二","1 2 5","三和弦"],["sus4","sus4","挂四","1 4 5","三和弦"],
+["maj7","maj7","大七","1 3 5 7","七和弦"],["7","7","属七","1 3 5 b7","七和弦"],["m7","m7","小七","1 b3 5 b7","七和弦"],["m7b5","m7b5","半减七","1 b3 b5 b7","七和弦"],["dim7","dim7","减七","1 b3 b5 bb7","七和弦"],["mMaj7","mMaj7","小大七","1 b3 5 7","七和弦"],["7sus4","7sus4","属七挂四","1 4 5 b7","七和弦"],["maj7#5","maj7#5","增大七","1 3 #5 7","七和弦"],
+["6","6","大六","1 3 5 6","六/加音"],["m6","m6","小六","1 b3 5 6","六/加音"],["add9","add9","加九","1 3 5 9","六/加音"],["madd9","madd9","小加九","1 b3 5 9","六/加音"],["69","6/9","六九","1 3 5 6 9","六/加音"],
+["maj9","maj9","大九","1 3 5 7 9","延伸"],["9","9","属九","1 3 5 b7 9","延伸"],["m9","m9","小九","1 b3 5 b7 9","延伸"],["m11","m11","小十一","1 b3 5 b7 9 11","延伸"],["13","13","属十三","1 3 5 b7 9 13","延伸"],["maj7#11","maj7#11","大七升十一","1 3 5 7 #11","延伸"],
+["7b9","7b9","降九","1 3 5 b7 b9","变化属"],["7#9","7#9","升九","1 3 5 b7 #9","变化属"],["7b5","7b5","降五","1 3 b5 b7","变化属"],["7#5","7#5","升五","1 3 #5 b7","变化属"],["7#11","7#11","升十一","1 3 5 b7 #11","变化属"],["7b13","7b13","降十三","1 3 5 b7 b13","变化属"],
+["maj13","maj13","大十三","1 3 5 7 9 13","x"],
+["add11","add11","加十一","1 3 5 11","x"],
+["maj9#11","maj9#11","大九升十一","1 3 5 7 9 #11","x"],
+["m69","m69","小六九","1 b3 5 6 9","x"],
+["m13","m13","小十三","1 b3 5 b7 9 13","x"],
+["mMaj9","mMaj9","小大九","1 b3 5 7 9","x"],
+["11","11","属十一","1 5 b7 9 11","x"],
+["9#11","9#11","九升十一","1 3 5 b7 9 #11","x"],
+["13b9","13b9","十三降九","1 3 5 b7 b9 13","x"],
+["13#11","13#11","十三升十一","1 3 5 b7 9 #11 13","x"],
+["7b9b5","7b9b5","降九降五","1 3 b5 b7 b9","x"],
+["7#9b5","7#9b5","升九降五","1 3 b5 b7 #9","x"],
+["7b9#5","7b9#5","降九升五","1 3 #5 b7 b9","x"],
+["7#9#5","7#9#5","升九升五","1 3 #5 b7 #9","x"],
+["7alt","7alt","变化属（常用音）","1 3 b7 #9 b13","x"],
+["m11b5","m11b5","半减十一","1 b3 b5 b7 11","x"],
+["9sus4","9sus4","九挂四","1 4 5 b7 9","x"],
+["13sus4","13sus4","十三挂四","1 4 5 b7 9 13","x"],
+["7b9sus4","7b9sus4","降九挂四","1 4 5 b7 b9","x"]
+].map(a=>({id:a[0],suf:a[1],name:a[2],f:a[3].split(" ")}));
+const QUAL=[["maj","大和弦","Major","maj 6 add9 69 maj7 maj9 maj7#11 maj13 add11 maj9#11".split(" ")],["min","小和弦","Minor","m m6 madd9 m7 m9 m11 mMaj7 m69 m13 mMaj9".split(" ")],["dom","属和弦","Dominant","7 9 13 7b9 7#9 7b5 7#5 7#11 7b13 11 9#11 13b9 13#11 7b9b5 7#9b5 7b9#5 7#9#5 7alt".split(" ")],["dim","减和弦","Diminished","dim m7b5 dim7 m11b5".split(" ")],["aug","增和弦","Augmented","aug maj7#5".split(" ")],["sus","挂留/强力","Sus & power","sus2 sus4 7sus4 5 9sus4 13sus4 7b9sus4".split(" ")]];
+const CEN={"maj13":"Major 13th","add11":"Add 11","maj9#11":"Major 9th sharp 11","m69":"Minor six-nine","m13":"Minor 13th","mMaj9":"Minor-major 9th","11":"Dominant 11th","9#11":"9 sharp 11","13b9":"13 flat 9","13#11":"13 sharp 11","7b9b5":"7 flat 9 flat 5","7#9b5":"7 sharp 9 flat 5","7b9#5":"7 flat 9 sharp 5","7#9#5":"7 sharp 9 sharp 5","7alt":"Altered dominant","m11b5":"Half-diminished 11th","9sus4":"9 sus4","13sus4":"13 sus4","7b9sus4":"7 flat 9 sus4",maj:"Major triad",m:"Minor triad",dim:"Diminished triad",aug:"Augmented triad","5":"Power chord",sus2:"Suspended 2nd",sus4:"Suspended 4th",maj7:"Major 7th","7":"Dominant 7th",m7:"Minor 7th",m7b5:"Half-diminished",dim7:"Diminished 7th",mMaj7:"Minor-major 7th","7sus4":"Dominant 7th sus4","maj7#5":"Augmented major 7th","6":"Major 6th",m6:"Minor 6th",add9:"Add 9",madd9:"Minor add 9","69":"Six-nine",maj9:"Major 9th","9":"Dominant 9th",m9:"Minor 9th",m11:"Minor 11th","13":"Dominant 13th","maj7#11":"Major 7th sharp 11","7b9":"Flat 9","7#9":"Sharp 9","7b5":"Flat 5","7#5":"Sharp 5","7#11":"Sharp 11","7b13":"Flat 13"};
+// id, 中文名, 公式, 分类, 说明
+const SCALES=[
+["ionian","大调 Ionian","1 2 3 4 5 6 7","大调调式","明亮稳定，配 I 级大和弦"],["dorian","多利亚 Dorian","1 2 b3 4 5 6 b7","大调调式","带大六度的小调，放克、爵士 ii 级"],["phrygian","弗里几亚 Phrygian","1 b2 b3 4 5 b6 b7","大调调式","西班牙味、金属"],["lydian","利底亚 Lydian","1 2 3 #4 5 6 7","大调调式","梦幻漂浮，特征音 #4"],["mixolydian","混合利底亚 Mixolydian","1 2 3 4 5 6 b7","大调调式","摇滚、布鲁斯、属七"],["aeolian","自然小调 Aeolian","1 2 b3 4 5 b6 b7","大调调式","忧郁的自然小调"],["locrian","洛克里亚 Locrian","1 b2 b3 4 b5 b6 b7","大调调式","配半减七和弦"],
+["pmaj","大调五声","1 2 3 5 6","五声/布鲁斯","乡村、流行"],["pmin","小调五声","1 b3 4 5 b7","五声/布鲁斯","摇滚独奏入门首选"],["blues","布鲁斯（小）","1 b3 4 b5 5 b7","五声/布鲁斯","小调五声加蓝调音 b5"],["bluesmaj","布鲁斯（大）","1 2 b3 3 5 6","五声/布鲁斯","大调五声加 b3"],
+["harmin","和声小调","1 2 b3 4 5 b6 7","和声小调系","古典、新古典"],["phrdom","弗里几亚属","1 b2 3 4 5 b6 b7","和声小调系","配小调里的 V7"],["dor4","多利亚 #4","1 2 b3 #4 5 6 b7","和声小调系","乌克兰多利亚"],["lyd2","利底亚 #2","1 #2 3 #4 5 6 7","和声小调系","异域感的大七"],
+["melmin","旋律小调","1 2 b3 4 5 6 7","旋律小调系","爵士小调，配 mMaj7、m6"],["dorb2","多利亚 b2","1 b2 b3 4 5 6 b7","旋律小调系","配 7sus4(b9)"],["lydaug","利底亚增","1 2 3 #4 #5 6 7","旋律小调系","配 maj7#5"],["lyddom","利底亚属","1 2 3 #4 5 6 b7","旋律小调系","配 7#11"],["mixb6","混合利底亚 b6","1 2 3 4 5 b6 b7","旋律小调系","配 7b13"],["locn2","洛克里亚 ♮2","1 2 b3 4 b5 b6 b7","旋律小调系","配半减七"],["alt","变化音阶 Altered（超洛克里亚）","1 b2 #2 3 b5 b6 b7","旋律小调系","属七解决前制造张力"],
+["bebdom","Bebop 属","1 2 3 4 5 6 b7 7","Bebop","八分音符时和弦音落在正拍"],["bebmaj","Bebop 大调","1 2 3 4 5 #5 6 7","Bebop","大和弦上的经过音"],["bebdor","Bebop 多利亚","1 2 b3 3 4 5 6 b7","Bebop","ii 级常用"],
+["whole","全音阶","1 2 3 #4 #5 b7","对称/异域","配 7#5"],["hw","减音阶 半全","1 b2 #2 3 #4 5 6 b7","对称/异域","配 7b9、13b9"],["wh","减音阶 全半","1 2 b3 4 b5 b6 6 7","对称/异域","配减七"],["dharm","双和声大调","1 b2 3 4 5 b6 7","对称/异域","阿拉伯色彩"],["hungmin","匈牙利小调","1 2 b3 #4 5 b6 7","对称/异域","吉普赛味"],["hira","平调子","1 2 b3 5 b6","对称/异域","日本五声"],["insen","阴旋","1 b2 4 5 b7","对称/异域","日本五声"],
+["locn6", "洛克里亚 ♮6", "1 b2 b3 4 b5 6 b7", "和声小调系", "和声小调第二调式"],
+["ion5", "爱奥尼亚 #5", "1 2 3 4 #5 6 7", "和声小调系", "和声小调第三调式"],
+["ultloc", "超洛克里亚 bb7", "1 b2 b3 b4 b5 b6 bb7", "和声小调系", "配减七"],
+["harmaj", "和声大调", "1 2 3 4 5 b6 7", "和声大调系", "大调带 b6"],
+["dorb5", "多利亚 b5", "1 2 b3 4 b5 6 b7", "和声大调系", "配半减七"],
+["phrb4", "弗里几亚 b4", "1 b2 b3 b4 5 b6 b7", "和声大调系", "属和弦上的变化色彩"],
+["lydb3", "利底亚 b3", "1 2 b3 #4 5 6 7", "和声大调系", "配 mMaj7"],
+["mixb2", "混合利底亚 b2", "1 b2 3 4 5 6 b7", "和声大调系", "配 13b9"],
+["lyda2", "利底亚增 #2", "1 #2 3 #4 #5 6 7", "和声大调系", "配 maj7#5"],
+["locbb7", "洛克里亚 bb7", "1 b2 b3 4 b5 b6 bb7", "和声大调系", "配减七"],
+["egypt", "埃及五声", "1 2 4 5 b7", "五声/布鲁斯", "挂留色彩"],
+["mangong", "小调挂留五声", "1 b3 4 b6 b7", "五声/布鲁斯", "五声第三调式"],
+["ritu", "律旋五声", "1 2 4 5 6", "五声/布鲁斯", "五声第四调式"],
+["kumoi", "云井调子", "1 2 b3 5 6", "对称/异域", "日本五声"],
+["iwato", "岩户调子", "1 b2 4 b5 b7", "对称/异域", "日本五声"],
+["augs", "增音阶", "1 #2 3 5 #5 7", "对称/异域", "配 maj7#5"],
+["trit", "三全音音阶", "1 b2 3 #4 5 b7", "对称/异域", "属和弦上的外音"],
+["prom", "普罗米修斯", "1 2 3 #4 6 b7", "对称/异域", "配 9#11"],
+["neamin", "那不勒斯小调", "1 b2 b3 4 5 b6 7", "对称/异域", "古典色彩"],
+["neamaj", "那不勒斯大调", "1 b2 b3 4 5 6 7", "对称/异域", "古典色彩"],
+["persian", "波斯音阶", "1 b2 3 4 b5 b6 7", "对称/异域", "中东色彩"],
+["enigma", "谜音阶", "1 b2 3 #4 #5 #6 7", "对称/异域", "威尔第用过"]
+].map(a=>({id:a[0],name:a[1],f:a[2].split(" "),cat:a[3],desc:a[4]}));
+
+let S={page:"home",tab:"chord",cat:"maj",scat:"大调调式",lang:"zh",root:"C",chord:"maj7",scale:"ionian",key:"ionian",tune:"标准 EADGBE",pos:0,label:"note",bass:"all",str:"all",size:"all",more:24,bpm:80,sev:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem("fret")||"{}"))}catch(e){}
+S.page="home";
+if(!ROOTS.includes(S.root)&&!/^[A-G][#b]?$/.test(S.root))S.root="C";
+const save=()=>{try{localStorage.setItem("fret",JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const pcOf=n=>(PC[LET.indexOf(n[0])]+(n[1]==="#"?1:n[1]==="b"?-1:0)+12)%12;
+function spell(root,iv){const d=(parseInt(iv.replace(/\D/g,""))-1)%7,l=LET[(LET.indexOf(root[0])+d)%7];
+ let diff=((pcOf(root)+SEMI[iv]-PC[LET.indexOf(l)])%12+12)%12;if(diff>6)diff-=12;
+ return l+({"-2":"bb","-1":"b","0":"","1":"#","2":"x"}[diff]??"")}
+const info=(root,f)=>f.map(iv=>({iv,pc:(pcOf(root)+SEMI[iv])%12,note:spell(root,iv)}));
+const chordBy=id=>CHORDS.find(c=>c.id===id),scaleBy=id=>SCALES.find(c=>c.id===id);
+const open=()=>TUNES[S.tune];
+
+const SEN={"locn6":["Locrian natural 6", "2nd mode of harmonic minor"],"ion5":["Ionian #5", "3rd mode of harmonic minor"],"ultloc":["Ultralocrian", "For diminished 7th"],"harmaj":["Harmonic major", "Major with a b6"],"dorb5":["Dorian b5", "For half-diminished"],"phrb4":["Phrygian b4", "Altered colour on dominants"],"lydb3":["Lydian b3", "For mMaj7"],"mixb2":["Mixolydian b2", "For 13b9"],"lyda2":["Lydian augmented #2", "For maj7#5"],"locbb7":["Locrian bb7", "For diminished 7th"],"egypt":["Egyptian pentatonic", "Suspended sound"],"mangong":["Man Gong pentatonic", "A mode of the pentatonic"],"ritu":["Ritusen pentatonic", "A mode of the pentatonic"],"kumoi":["Kumoi", "Japanese pentatonic"],"iwato":["Iwato", "Japanese pentatonic"],"augs":["Augmented", "For maj7#5"],"trit":["Tritone", "Outside sound on dominants"],"prom":["Prometheus", "For 9#11"],"neamin":["Neapolitan minor", "Classical colour"],"neamaj":["Neapolitan major", "Classical colour"],"persian":["Persian", "Middle Eastern colour"],"enigma":["Enigmatic", "Used by Verdi"],"ionian": ["Major (Ionian)", "Bright and stable; the I chord"], "dorian": ["Dorian", "Minor with a major 6th; funk and jazz ii"], "phrygian": ["Phrygian", "Spanish and metal colour"], "lydian": ["Lydian", "Floating sound; the #4 is the signature"], "mixolydian": ["Mixolydian", "Rock, blues, dominant chords"], "aeolian": ["Natural minor (Aeolian)", "The dark natural minor"], "locrian": ["Locrian", "For half-diminished chords"], "pmaj": ["Major pentatonic", "Country and pop"], "pmin": ["Minor pentatonic", "First choice for rock solos"], "blues": ["Minor blues", "Minor pentatonic plus the b5"], "bluesmaj": ["Major blues", "Major pentatonic plus the b3"], "harmin": ["Harmonic minor", "Classical and neoclassical"], "phrdom": ["Phrygian dominant", "For V7 in a minor key"], "dor4": ["Dorian #4", "Also called Ukrainian Dorian"], "lyd2": ["Lydian #2", "An exotic major 7th"], "melmin": ["Melodic minor", "Jazz minor; mMaj7 and m6"], "dorb2": ["Dorian b2", "For 7sus4(b9)"], "lydaug": ["Lydian augmented", "For maj7#5"], "lyddom": ["Lydian dominant", "For 7#11"], "mixb6": ["Mixolydian b6", "For 7b13"], "locn2": ["Locrian natural 2", "For half-diminished"], "alt": ["Altered", "Tension on a dominant before it resolves"], "bebdom": ["Bebop dominant", "Keeps chord tones on the beat"], "bebmaj": ["Bebop major", "Passing tone over major chords"], "bebdor": ["Bebop Dorian", "Common on ii chords"], "whole": ["Whole tone", "For 7#5"], "hw": ["Diminished half-whole", "For 7b9 and 13b9"], "wh": ["Diminished whole-half", "For diminished 7th"], "dharm": ["Double harmonic", "Arabic colour"], "hungmin": ["Hungarian minor", "Gypsy flavour"], "hira": ["Hirajoshi", "Japanese pentatonic"], "insen": ["In-sen", "Japanese pentatonic"]};
+const SCAT={"大调调式":"Major modes","五声/布鲁斯":"Pentatonic & blues","和声小调系":"Harmonic minor","和声大调系":"Harmonic major","旋律小调系":"Melodic minor","Bebop":"Bebop","对称/异域":"Symmetric & exotic"};
+const L=(zh,en)=>S.lang==="en"?en:zh;
+const sname=s=>L(s.name,SEN[s.id][0]),sdesc=s=>L(s.desc,SEN[s.id][1]),cname=c=>L(c.name,CEN[c.id]);
+
+/* ---- 和弦按法：按指板穷举 ---- */
+function required(c){const f=c.f;let opt=[];
+ if(f.length>=4&&f.includes("5"))opt.push("5");
+ if(f.includes("13"))opt.push("9");if(f.includes("11"))opt.push("9");
+ return f.filter(x=>!opt.includes(x))}
+function voicings(root,c){const tones=info(root,c.f),map=new Map(tones.map(t=>[t.pc,t.iv])),req=required(c).map(iv=>(pcOf(root)+SEMI[iv])%12);
+ const min=c.f.length===2?2:3,out=new Map(),T=open();
+ for(let base=1;base<=12;base++){
+  const opts=T.map(o=>{const a=[-1];if(map.has(o%12)&&base<=4)a.push(0);for(let f=base;f<base+4;f++)if(map.has((o+f)%12))a.push(f);return a});
+  const cur=[];
+  (function go(i){
+   if(i===6){const on=cur.map((f,s)=>f<0?null:s).filter(x=>x!==null);
+    if(on.length<min)return;
+    let gaps=0;for(let s=on[0];s<=on[on.length-1];s++)if(cur[s]<0)gaps++;
+    if(gaps>1)return;
+    const pcs=new Set(on.map(s=>(T[s]+cur[s])%12));if(!req.every(p=>pcs.has(p)))return;
+    const fr=on.filter(s=>cur[s]>0);let fingers=fr.length;
+    if(fr.length){const lo=Math.min(...fr.map(s=>cur[s])),at=fr.filter(s=>cur[s]===lo);
+     if(at.length>1){let ok=true;for(let s=at[0];s<6;s++)if(cur[s]===0)ok=false;if(ok)fingers-=at.length-1}}
+    if(fingers>4)return;
+    const k=cur.join(",");if(out.has(k))return;
+    const midi=on.map(s=>T[s]+cur[s]),low=Math.min(...midi);
+    out.set(k,{frets:[...cur],midi,n:on.length,bass:map.get(low%12),str:6-on[0],pos:fr.length?Math.min(...fr.map(s=>cur[s])):0,gaps,fingers});
+    return}
+   for(const f of opts[i]){cur[i]=f;go(i+1)}
+  })(0)}
+ return [...out.values()].sort((a,b)=>a.pos-b.pos||(a.bass!=="1")-(b.bass!=="1")||a.gaps-b.gaps||b.n-a.n||a.fingers-b.fingers)}
+function diagram(v){const fr=v.frets.filter(f=>f>0),max=Math.max(...fr,0),start=max<=4?1:Math.min(...fr);
+ let s='<svg viewBox="0 0 90 100" aria-hidden="true">';
+ for(let i=0;i<6;i++)s+=`<line x1="${20+i*12}" y1="18" x2="${20+i*12}" y2="90" stroke="var(--mute)"/>`;
+ for(let i=0;i<5;i++)s+=`<line x1="20" y1="${18+i*18}" x2="80" y2="${18+i*18}" stroke="var(--mute)" stroke-width="${i===0&&start===1?3.5:1}"/>`;
+ if(start>1)s+=`<text x="13" y="31" font-size="10" text-anchor="end" fill="var(--fg)">${start}</text>`;
+ v.frets.forEach((f,i)=>{const x=20+i*12;
+  if(f<0)s+=`<text x="${x}" y="12" font-size="10" text-anchor="middle" fill="var(--mute)">×</text>`;
+  else{const isR=(open()[i]+f)%12===pcOf(S.root);
+   if(f===0)s+=`<circle cx="${x}" cy="9" r="3.5" fill="none" stroke="${isR?"var(--acc)":"var(--fg)"}" stroke-width="1.5"/>`;
+   else s+=`<circle cx="${x}" cy="${18+(f-start)*18+9}" r="5.2" fill="${isR?"var(--acc)":"var(--fg)"}"/>`}});
+ return s+"</svg>"}
+
+/* ---- 指板图与爬音 ---- */
+function fretboard(tones,lo,hi){const T=open(),m=new Map(tones.map(t=>[t.pc,t]));const W=44,N=15,w=34+W*N+8;
+ let s=`<svg width="${w}" height="190" viewBox="0 0 ${w} 190" role="img" aria-label="fretboard">`;
+ for(let f=0;f<=N;f++)s+=`<line x1="${34+f*W}" y1="14" x2="${34+f*W}" y2="154" stroke="var(--fret)" stroke-width="${f?1.5:5}"/>`;
+ for(const f of [3,5,7,9,12,15])s+=`<text x="${34+f*W-W/2}" y="180" font-size="11" text-anchor="middle" fill="var(--woodfg)">${f}</text>`;
+ for(let i=0;i<6;i++){const y=14+(5-i)*28;s+=`<line x1="34" y1="${y}" x2="${w-8}" y2="${y}" stroke="var(--str)" stroke-width="${2.6-i*.35}"/>`;
+  for(let f=0;f<=N;f++){const t=m.get((T[i]+f)%12);if(!t)continue;const x=f?34+f*W-W/2:17,r=t.iv==="1",inw=lo==null||(f>=lo&&f<=hi);
+   s+=`<g opacity="${inw?1:.22}"><circle cx="${x}" cy="${y}" r="11.5" fill="${r?"var(--acc)":"#f3eee6"}"/><text x="${x}" y="${y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="${r?"var(--acc-fg)":"#1b1613"}">${S.label==="note"?t.note:t.iv}</text></g>`}}
+ return `<div class="scroll">${s}</svg></div>`}
+function windows(){const r=((pcOf(S.root)-open()[0])%12+12)%12;
+ return [0,2,4,7,9].map(o=>{let a=(r+o-1+12)%12;return [a,a+4]}).sort((a,b)=>a[0]-b[0])}
+function run(tones,lo,hi){const T=open(),set=new Set(tones.map(t=>t.pc)),seen=new Set(),notes=[];
+ for(let i=0;i<6;i++)for(let f=lo;f<=hi;f++){const m=T[i]+f;if(set.has(m%12)&&!seen.has(m)){seen.add(m);notes.push({s:i,f,m})}}
+ return notes.sort((a,b)=>a.m-b.m)}
+function tab(notes){const names=open().map(m=>["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"][m%12]);let out=[];
+ for(let k=0;k<notes.length;k+=10){const part=notes.slice(k,k+10);
+  for(let i=5;i>=0;i--)out.push(names[i].padEnd(2)+"|"+part.map(n=>(n.s===i?String(n.f):"").padStart(1,"-").padEnd(3,"-")).join("")+"|");out.push("")}
+ return out.join("\n").trim()}
+
+/* ---- 声音 ---- */
+let ac;const ctx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function pluck(m,t,d=1.2,v=.16){const a=ctx(),o=a.createOscillator(),g=a.createGain(),lp=a.createBiquadFilter();
+ o.type="sawtooth";o.frequency.value=440*Math.pow(2,(m-69)/12);lp.type="lowpass";lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(500,t+d);
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(lp);lp.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+const strum=ms=>{const t=ctx().currentTime;ms.forEach((m,i)=>pluck(m,t+i*.035,1.8,.1))};
+const playRun=ms=>{const t=ctx().currentTime,step=60/S.bpm/2;ms.forEach((m,i)=>pluck(m,t+i*step,Math.max(step*1.6,.4)))};
+let metro=null,beat=0;
+function toggleMetro(){if(metro){clearInterval(metro);metro=null}else{const a=ctx();beat=0;let next=a.currentTime+.05;
+ metro=setInterval(()=>{while(next<a.currentTime+.15){const o=a.createOscillator(),g=a.createGain();o.frequency.value=beat%4?900:1500;g.gain.setValueAtTime(.2,next);g.gain.exponentialRampToValueAtTime(.001,next+.05);o.connect(g);g.connect(a.destination);o.start(next);o.stop(next+.06);next+=60/S.bpm;beat++}},30)}render()}
+
+/* ---- 调内和弦 ---- */
+function diatonic(root,sc,size){const t=info(root,sc.f),rom=["I","II","III","IV","V","VI","VII"];
+ return t.map((x,i)=>{const notes=[...Array(size)].map((_,k)=>t[(i+k*2)%7]);const iv=notes.map(n=>(n.pc-x.pc+12)%12).join();
+  const c=CHORDS.find(c=>c.f.length===size&&c.f.map(f=>SEMI[f]).join()===iv);
+  const minor=(notes[1].pc-x.pc+12)%12===3,dim=c&&/dim|b5/.test(c.id);
+  const acc=x.iv.replace(/\d/g,"");
+  return {root:x.note,chord:c,roman:acc+(minor?rom[i].toLowerCase():rom[i])+(c?(dim&&size===3?"°":c.suf.replace(/^m(?!aj)/,"")):""),notes:notes.map(n=>n.note)}})}
+const PARENT={ionian:["ionian","dorian","phrygian","lydian","mixolydian","aeolian","locrian"],harmin:["harmin","locn6","ion5","dor4","phrdom","lyd2","ultloc"],harmaj:["harmaj","dorb5","phrb4","lydb3","mixb2","lyda2","locbb7"],melmin:["melmin","dorb2","lydaug","lyddom","mixb6","locn2","alt"]};
+function parentOf(id){for(const p in PARENT){const i=PARENT[p].indexOf(id);if(i>0)return [p,i]}return null}
+function fits(c){const need=c.f.map(f=>SEMI[f]);return SCALES.filter(s=>{const set=new Set(s.f.map(f=>SEMI[f]));return need.every(n=>set.has(n))})}
+
+/* ---- 界面 ---- */
+const btn=(label,act,on,cls="")=>`<button class="${cls}" data-act="${act}"${on===undefined?"":` aria-pressed="${on}"`}>${label}</button>`;
+const sel=(key,opts)=>`<select data-key="${key}" id="s-${key}" aria-label="${key}">${opts.map(([v,l])=>`<option value="${v}"${String(S[key])===String(v)?" selected":""}>${l}</option>`).join("")}</select>`;
+const formula=t=>`<div class="formula">${t.map(x=>`<div class="n${x.iv==="1"?" r":""}">${x.note}<small>${x.iv}</small></div>`).join("")}</div>`;
+const fold=(id,title,body)=>`<details data-fold="${id}"${openFold[id]?" open":""}><summary>${title}</summary><div>${body}</div></details>`;
+const openFold={};
+const TABS=()=>[["chord",L("和弦","Chords"),L("按法图","Shapes")],["arp",L("琶音","Arpeggios"),L("爬音指型","Note runs")],["scale",L("音阶调式","Scales & modes"),L("指板与爬音","Fretboard and runs")],["key",L("调性","Keys"),L("调内和弦与进行","Chords and progressions")],["practice",L("练习","Practice"),L("练习清单和节拍器","Routines and metronome")]];
+const roots=()=>`<div class="row roots">${(ROOTS.includes(S.root)?ROOTS:[...ROOTS,S.root]).map(r=>btn(r,`set:root:${r}`,S.root===r)).join("")}</div>`;
+function homePage(){return `<input id="q" type="search" placeholder="${L("搜索：Cmaj7、A dorian、G 大调","Search: Cmaj7, A dorian, G major")}" aria-label="${L("搜索","Search")}"><div id="qmsg" class="mute" role="status"></div>
+ <h3>${L("你想查什么？","What are you looking for?")}</h3><div class="menu">${TABS().map(([v,l,d])=>btn(`<b>${l}</b><span class="mute">${d}</span>`,`open:${v}`)).join("")}</div>`}
+function settingsPage(){return `<h2>${L("设定","Settings")}</h2>
+ <h3>${L("语言","Language")}</h3><div class="row">${btn("中文","set:lang:zh",S.lang==="zh")}${btn("English","set:lang:en",S.lang==="en")}</div>
+ <h3>${L("调弦","Tuning")}</h3>${sel("tune",Object.keys(TUNES).map(k=>[k,L(k,{"标准 EADGBE":"Standard EADGBE","降半音":"Half step down"}[k]||k)]))}
+ <h3>${L("指板上显示","Fretboard labels")}</h3><div class="row">${btn(L("音名","Note names"),"set:label:note",S.label==="note")}${btn(L("级数","Intervals"),"set:label:iv",S.label==="iv")}</div>`}
+const step=(n,t)=>`<h3>${n}. ${t}</h3>`;
+function pickPage(){const title=TABS().find(x=>x[0]===S.tab)[1];let s=`<h2>${title}</h2>${step(1,L("选根音","Pick a root"))}${roots()}`;
+ if(S.tab==="chord"||S.tab==="arp"){const q=QUAL.find(q=>q[0]===S.cat)||QUAL[0];
+  s+=`${step(2,L("选类别","Pick a family"))}<div class="row">${QUAL.map(x=>btn(L(x[1],x[2]),`set:cat:${x[0]}`,x[0]===q[0])).join("")}</div>
+  ${step(3,L("选和弦","Pick a chord"))}<div class="list">${q[3].map(id=>{const c=chordBy(id);return btn(`<b>${S.root}${c.suf}</b><span class="mute">${cname(c)}</span>`,`go:${S.tab}:${S.root}:${id}`)}).join("")}</div>`}
+ else if(S.tab==="scale"){const cats=Object.keys(SCAT);
+  s+=`${step(2,L("选类别","Pick a family"))}<div class="row">${cats.map(c=>btn(L(c,SCAT[c]),`set:scat:${c}`,S.scat===c)).join("")}</div>
+  ${step(3,L("选音阶","Pick a scale"))}<div class="list">${SCALES.filter(x=>x.cat===S.scat).map(x=>btn(`<b>${sname(x)}</b><span class="mute">${sdesc(x)}</span>`,`go:scale:${S.root}:${x.id}`)).join("")}</div>`}
+ else if(S.tab==="key"){s+=`${step(2,L("选调性","Pick a key type"))}<div class="list">${["ionian","aeolian","harmin","melmin"].map(id=>btn(`<b>${S.root} ${sname(scaleBy(id))}</b>`,`show:key:${id}`)).join("")}</div>`}
+ else s+=`<p>${btn(L("开始练习 →","Start practising →"),"show:practice:x")}</p>`;
+ return s}
+function neckView(tones){const w=windows(),p=S.pos>0&&S.pos<=5?w[S.pos-1]:null;const [lo,hi]=p||[0,15];
+ const notes=run(tones,p?lo:0,p?hi:4);
+ return `<div class="row">${btn(L("全指板","Full neck"),"set:pos:0",!p)}${w.map((x,i)=>btn(`${x[0]}–${x[1]}${L("品","fr")}`,`set:pos:${i+1}`,S.pos===i+1)).join("")}</div>
+ <p></p>${fretboard(tones,p?lo:null,p?hi:null)}
+ <p class="row">${btn(L("▶ 上行","▶ Up"),"play:up")}${btn(L("▶ 上下行","▶ Up and down"),"play:both")}<label class="mute">${L("速度","Tempo")} <input type="number" id="bpm" data-key="bpm" min="40" max="220" value="${S.bpm}" style="width:5em"> BPM</label></p>
+ ${fold("tab",L("爬音六线谱","Run in tab")+`（${p?lo+"–"+hi:"0–4"} ${L("品","fr")}）`,`<pre>${tab(notes)}</pre>`)}`}
+let lastRun=[],lastV=[];
+function chordPage(){const c=chordBy(S.chord),t=info(S.root,c.f);
+ let all=voicings(S.root,c);const total=all.length;
+ all=all.filter(v=>(S.bass==="all"||(S.bass==="root"?v.bass==="1":v.bass!=="1"))&&(S.str==="all"||v.str==S.str)&&(S.size==="all"||(S.size==="full"?v.n>=5:S.size==="mid"?v.n===4:v.n<=3)));
+ lastV=all;const strs=[6,5,4,3].map(n=>[n,L(`${n} 弦起`,`From string ${n}`)]);
+ return `<h2>${S.root}${c.suf} <span class="mute">${cname(c)}</span></h2>${formula(t)}
+ ${fold("filter",L("筛选","Filter")+`（${all.length} / ${total}）`,`<div class="row">${sel("str",[["all",L("最低音弦：全部","Lowest string: any")],...strs])}${sel("bass",[["all",L("原位+转位","Root and inversions")],["root",L("只看原位","Root position")],["inv",L("只看转位","Inversions")]])}${sel("size",[["all",L("弦数：全部","Strings: any")],["full",L("5–6 弦","5–6 strings")],["mid",L("4 弦","4 strings")],["small",L("2–3 弦","2–3 strings")]])}</div>`)}
+ <p class="mute">${L("点图试听，橙色是根音","Tap a shape to hear it. Orange is the root.")}</p><div class="grid">${all.slice(0,S.more).map((v,i)=>`<button class="v" data-act="v:${i}">${diagram(v)}<div>${v.frets.map(f=>f<0?"x":f).join(v.frets.some(f=>f>9)?" ":"")}</div><div class="mute">${v.bass==="1"?L("原位","Root"):L("低音 ","Bass ")+t.find(x=>x.iv===v.bass).note}</div></button>`).join("")||`<p>${L("这个筛选没有结果，换个条件试试。","No shapes match. Try another filter.")}</p>`}</div>
+ ${all.length>S.more?`<p>${btn(L("显示更多","Show more"),"more")}</p>`:""}
+ ${fold("fit",L("可以配的音阶","Scales that fit"),`<div class="row">${fits(c).map(s=>btn(S.root+" "+sname(s),`go:scale:${S.root}:${s.id}`,undefined,"link")).join("")||L("没有完全包含的音阶","None")}</div>`)}
+ <p>${btn(L("看琶音 →","See arpeggio →"),`go:arp:${S.root}:${c.id}`)}</p>`}
+function arpPage(){const c=chordBy(S.chord),t=info(S.root,c.f);lastRun=t;
+ return `<h2>${S.root}${c.suf} <span class="mute">${L("琶音","arpeggio")}</span></h2>${formula(t)}${neckView(t)}<p>${btn(L("看和弦按法 →","See chord shapes →"),`go:chord:${S.root}:${c.id}`)}</p>`}
+function scalePage(){const s=scaleBy(S.scale),t=info(S.root,s.f),p=parentOf(s.id);lastRun=t;
+ let extra="";
+ if(p){const [pid,i]=p,d=scaleBy(pid).f[i];const pr=ROOTS.find(r=>(pcOf(r)+SEMI[d])%12===pcOf(S.root));
+  extra+=`<p class="mute">${L(`它是 ${pr} ${sname(scaleBy(pid))} 的第 ${i+1} 个调式。`,`Mode ${i+1} of ${pr} ${sname(scaleBy(pid))}.`)}</p>`}
+ if(s.f.length===7)extra+=fold("ch",L("音阶里的和弦","Chords in this scale"),`<div class="row">${diatonic(S.root,s,4).map(d=>d.chord?btn(d.root+d.chord.suf,`go:chord:${d.root}:${d.chord.id}`,undefined,"link"):"").join("")}</div>`);
+ if(PARENT[s.id])extra+=fold("modes",L("它的各个调式","Its modes"),`<div class="row">${PARENT[s.id].map((m,i)=>m?btn(`${i+1}. ${t[i].note} ${sname(scaleBy(m))}`,`go:scale:${t[i].note}:${m}`,undefined,"link"):"").join("")}</div>`);
+ return `<h2>${S.root} <span class="mute">${sname(s)}</span></h2><div>${sdesc(s)}</div>${formula(t)}${neckView(t)}${extra}`}
+function keyPage(){const s=scaleBy(S.key),ch=diatonic(S.root,s,S.sev?4:3);
+ const modes=PARENT[S.key]||(S.key==="aeolian"?["aeolian","locrian","ionian","dorian","phrygian","lydian","mixolydian"]:[]);
+ const progs=S.key==="ionian"?[[L("流行","Pop"),[0,4,5,3]],[L("爵士 ii–V–I","Jazz ii–V–I"),[1,4,0]],[L("50 年代","50s"),[0,5,3,4]]]:S.key==="aeolian"?[[L("小调流行","Minor pop"),[0,5,2,6]],[L("下行","Descending"),[0,6,5,6]]]:[[L("小调 ii–V–i","Minor ii–V–i"),[1,4,0]],["i–iv–V",[0,3,4]]];
+ return `<h2>${S.root} <span class="mute">${sname(s)}</span></h2><div class="row">${btn(L("七和弦","7th chords"),"set:sev:true",S.sev===true)}${btn(L("三和弦","Triads"),"set:sev:false",S.sev===false)}</div>
+ ${ch.map((d,i)=>`<div class="card"><div class="row"><b style="min-width:5.5em">${d.roman}</b>${d.chord?btn(d.root+d.chord.suf,`go:chord:${d.root}:${d.chord.id}`,undefined,"link"):""}${modes[i]?btn(d.root+" "+sname(scaleBy(modes[i])),`go:scale:${d.root}:${modes[i]}`,undefined,"link"):""}</div><div class="mute">${d.notes.join(" ")}</div></div>`).join("")}
+ ${fold("prog",L("常用进行","Common progressions"),progs.map(([n,ix])=>`<div class="card"><b>${n}</b><div>${ix.map(i=>ch[i].root+(ch[i].chord?.suf??"")).join(" → ")}</div>${btn(L("▶ 试听","▶ Play"),`prog:${ix.join("-")}`,undefined,"link")}</div>`).join(""))}`}
+let drill=null;
+function practicePage(){const k=S.root,ii=diatonic(k,scaleBy("ionian"),4);
+ const C=(tab,d)=>btn(d.root+d.chord.suf,`go:${tab}:${d.root}:${d.chord.id}`,undefined,"link");
+ const list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+ let q="";if(drill){const [type,r,id]=drill;q=btn(type==="arp"?`${r}${chordBy(id).suf} ${L("琶音","arpeggio")} →`:`${r} ${sname(scaleBy(id))} →`,`go:${type}:${r}:${id}`)}
+ return `<h2>${k} <span class="mute">${L("练习","practice")}</span></h2>
+ <p class="row">${btn(metro?L("■ 停止节拍器","■ Stop metronome"):L("▶ 节拍器","▶ Metronome"),"metro",!!metro)}<input type="number" id="bpm" data-key="bpm" min="40" max="220" value="${S.bpm}" style="width:5em" aria-label="BPM"> BPM</p>
+ ${fold("p1",L("热身：音阶（5 分钟）","Warm-up: scales (5 min)"),list(L(["一个把位上下行，八分音符","三个一组模进：123、234、345","换下一个把位接着爬"],["One position up and down in eighth notes","Groups of three: 123, 234, 345","Move to the next position"]))+btn(k+" "+sname(scaleBy("ionian")),`go:scale:${k}:ionian`,undefined,"link")+" "+btn(k+" "+sname(scaleBy("pmin")),`go:scale:${k}:pmin`,undefined,"link"))}
+ ${fold("p2",L("琶音：ii–V–I（10 分钟）","Arpeggios: ii–V–I (10 min)"),list(L(["每个和弦在同一把位弹 1-3-5-7","再从 3 音开始","换和弦时接最近的音"],["Play 1-3-5-7 on each chord in one position","Then start from the 3rd","Connect chords through the nearest note"]))+[ii[1],ii[4],ii[0]].map(d=>C("arp",d)).join(" → "))}
+ ${fold("p3",L("和弦转换（5 分钟）","Chord changes (5 min)"),list(L(["每个和弦挑两个把位的按法","节拍器每 4 拍换一次","干净了再加 5 BPM"],["Pick two shapes for each chord","Change every 4 beats","Once clean, add 5 BPM"]))+`<div class="row">${[ii[0],ii[4],ii[5],ii[3]].map(d=>C("chord",d)).join("")}</div>`)}
+ ${fold("p4",L("随机抽题","Random drill"),`<p class="mute">${L("先自己找，再点开对答案。","Find it yourself first, then tap to check.")}</p><div class="row">${btn(L("抽一题","New question"),"drill")}${q}</div>`)}`}
+function render(){
+ document.documentElement.lang=S.lang==="en"?"en":"zh-CN";
+ $("#title").textContent=L("吉他指板字典","Guitar Fretboard");
+ $("#gear").textContent=L("⚙ 设定","⚙ Settings");
+ $("#back").hidden=S.page==="home";$("#back").textContent=L("‹ 返回","‹ Back");
+ $("#view").innerHTML=S.page==="home"?homePage():S.page==="settings"?settingsPage():S.page==="pick"?pickPage():({chord:chordPage,arp:arpPage,scale:scalePage,key:keyPage,practice:practicePage}[S.tab])();save()}
+const trail=[];
+function nav(page){if(S.page!==page||page==="result")trail.push({page:S.page,tab:S.tab,root:S.root,chord:S.chord,scale:S.scale,pos:S.pos});S.page=page;S.pos=0;S.more=24;render();scrollTo(0,0)}
+document.addEventListener("toggle",e=>{const id=e.target.dataset?.fold;if(id)openFold[id]=e.target.open},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const [a,x,y,z]=b.dataset.act.split(":");
+ if(a==="back"){Object.assign(S,trail.pop()||{page:"home"});render();return}
+ if(a==="home"){trail.length=0;S.page="home";render();return}
+ if(a==="settings"){if(S.page!=="settings")nav("settings");return}
+ if(a==="open"){S.tab=x;nav("pick");return}
+ if(a==="show"){if(x==="key")S.key=y;S.tab=x;nav("result");return}
+ if(a==="go"){trail.push({page:S.page,tab:S.tab,root:S.root,chord:S.chord,scale:S.scale,pos:S.pos});S.tab=x;S.root=y;S[x==="scale"?"scale":"chord"]=z;S.page="result";S.pos=0;S.more=24;render();scrollTo(0,0);return}
+ if(a==="set"){S[x]=x==="pos"?+y:x==="sev"?y==="true":y;if(x!=="pos")S.more=24}
+ else if(a==="more")S.more+=36;
+ else if(a==="v"){strum(lastV[+x].midi);return}
+ else if(a==="play"){const [lo,hi]=S.pos?windows()[S.pos-1]:[0,4];let m=run(lastRun,lo,hi).map(n=>n.m);if(x==="both")m=m.concat(m.slice(0,-1).reverse());playRun(m);return}
+ else if(a==="prog"){const ch=diatonic(S.root,scaleBy(S.key),S.sev?4:3),t=ctx().currentTime;x.split("-").forEach((i,n)=>{const d=ch[+i],base=48+pcOf(d.root);(d.chord?d.chord.f:["1","3","5"]).forEach((f,k)=>pluck(base+SEMI[f],t+n*240/S.bpm/2+k*.03,1.5,.09))});return}
+ else if(a==="metro"){toggleMetro();return}
+ else if(a==="drill"){const r=ROOTS[Math.random()*12|0],pick=a=>a[Math.random()*a.length|0];drill=Math.random()<.5?["arp",r,pick("maj m 7 maj7 m7 m7b5 dim7 sus4 6 9".split(" "))]:["scale",r,pick("ionian dorian mixolydian aeolian lydian pmaj pmin blues harmin melmin".split(" "))]}
+ render()});
+document.addEventListener("change",e=>{const k=e.target.dataset.key;if(!k)return;S[k]=k==="bpm"?Math.min(220,Math.max(40,+e.target.value||80)):e.target.value;S.more=24;if(k==="bpm"&&metro){clearInterval(metro);metro=null;toggleMetro()}else render()});
+
+/* ---- 搜索 ---- */
+const SA={"":"ionian","大调":"ionian","major":"ionian","小调":"aeolian","minor":"aeolian","自然小调":"aeolian","和声小调":"harmin","harmonic minor":"harmin","旋律小调":"melmin","melodic minor":"melmin","五声":"pmaj","大调五声":"pmaj","小调五声":"pmin","major pentatonic":"pmaj","minor pentatonic":"pmin","pentatonic":"pmin","布鲁斯":"blues","blues":"blues","altered":"alt","变化音阶":"alt","全音阶":"whole","减音阶":"hw","多利亚":"dorian","弗里几亚":"phrygian","利底亚":"lydian","混合利底亚":"mixolydian","洛克里亚":"locrian","natural minor":"aeolian"};
+const CA={"大三和弦":"maj","小三和弦":"m","属七":"7","大七":"maj7","小七":"m7","半减七":"m7b5","减七":"dim7","M7":"maj7","Δ":"maj7","min":"m","min7":"m7","-7":"m7","ø":"m7b5","°7":"dim7","+":"aug","sus":"sus4","6/9":"69"};
+function search(q){q=q.trim().replace(/♯/g,"#").replace(/♭/g,"b");const m=q.match(/^([A-Ga-g])([#b]?)\s*(.*)$/);if(!m)return false;
+ const root=m[1].toUpperCase()+m[2];let rest=m[3].trim(),want=null;
+ const am=rest.match(/(琶音|arpeggio|arp|音阶|scale|调式|mode|和弦|chord|调性|key)$/i);
+ if(am&&!/三和弦$/.test(rest)){want=am[1];rest=rest.slice(0,-am[1].length).trim()}
+ const low=rest.toLowerCase();
+ const c=CHORDS.find(c=>c.suf===rest&&rest)||chordBy(CA[rest])||CHORDS.find(c=>c.name===rest)||CHORDS.find(c=>c.suf.toLowerCase()===low&&low&&low!=="m");
+ const isArp=/琶|arp/i.test(want||""),isScale=/音阶|scale|调式|mode/i.test(want||""),isKey=/调性|key/i.test(want||"");
+ let sid=SA[low]||SCALES.find(s=>s.name.toLowerCase()===low||s.name.toLowerCase().split(" ").includes(low))?.id;
+ S.root=ROOTS.find(r=>r===root)||root;S.pos=0;S.more=24;
+ if(isKey&&["ionian","aeolian","harmin","melmin"].includes(sid)){S.tab="key";S.key=sid}
+ else if(c&&!isScale){S.tab=isArp?"arp":"chord";S.chord=c.id}
+ else if(rest===""&&!isScale){S.tab=isArp?"arp":"chord";S.chord="maj"}
+ else if(sid){S.tab="scale";S.scale=sid}
+ else return false;
+ return true}
+function doSearch(el){const before={page:S.page,tab:S.tab,root:S.root,chord:S.chord,scale:S.scale,pos:S.pos};
+ if(search(el.value)){trail.push(before);S.page="result";el.blur();render()}
+ else $("#qmsg").textContent=L("没找到。先写根音，例如 Am7、D 多利亚、G 大调 调性。","Not found. Start with the root, e.g. Am7, D dorian, G major key.")}
+document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"&&!e.isComposing)doSearch(e.target)});
+render();
+</script>
+
+</body>
+</html>
